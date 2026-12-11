@@ -2,13 +2,15 @@ import './styles/main.css';
 import { Game } from './core/Game.js';
 import { InputManager } from './input/InputManager.js';
 import { Joystick } from './ui/Joystick.js';
+import { LookZone } from './ui/LookZone.js';
+import { ActionButton } from './ui/ActionButton.js';
 
 const canvas = document.getElementById('game-canvas');
 if (!canvas) throw new Error('Canvas #game-canvas not found');
 
 const game = new Game(canvas);
 
-// Joystick — only meaningful on landscape touch devices; harmless elsewhere.
+// Joystick
 const joystickBase = document.getElementById('joystick-base');
 const joystickKnob = document.getElementById('joystick-knob');
 const joystick =
@@ -16,15 +18,39 @@ const joystick =
     ? new Joystick(joystickBase, joystickKnob)
     : null;
 
+// Look zone (camera rotation)
+const lookZoneEl = document.getElementById('look-zone');
+const lookZone = lookZoneEl ? new LookZone(lookZoneEl) : null;
+
+// Input (keyboard + joystick)
 const input = new InputManager(joystick);
 game.setInput(input);
+game.setLookZone(lookZone);
+
+// Jump button
+const jumpBtnEl = document.getElementById('jump-btn');
+const jumpBtn = jumpBtnEl
+  ? new ActionButton(jumpBtnEl, {
+      onPress: () => input.queueJump(),
+    })
+  : null;
+
+// Attack button — placeholder for Phase 3 combat
+const attackBtnEl = document.getElementById('attack-btn');
+const attackBtn = attackBtnEl
+  ? new ActionButton(attackBtnEl, {
+      onPress: () => {
+        // Phase 3: trigger combat system. For now just a visual pulse.
+      },
+    })
+  : null;
 
 // ───────────────────────────────────────────────────────────
 // Hint fade
 // ───────────────────────────────────────────────────────────
 const hint = document.getElementById('hint');
 const hideHint = () => hint?.classList.add('hidden');
-setTimeout(hideHint, 5000);
+setTimeout(hideHint, 6000);
 window.addEventListener('keydown', hideHint, { once: true });
 window.addEventListener('pointerdown', hideHint, { once: true });
 
@@ -36,13 +62,17 @@ const portraitQuery = window.matchMedia('(orientation: portrait)');
 function syncOrientation() {
   if (portraitQuery.matches) {
     game.pause();
+    joystick?.reset?.();
+    lookZone?.reset?.();
+    jumpBtn?.reset?.();
+    attackBtn?.reset?.();
   } else {
     game.resume();
   }
 }
 
 portraitQuery.addEventListener('change', syncOrientation);
-syncOrientation(); // initial state
+syncOrientation();
 
 // ───────────────────────────────────────────────────────────
 // Fullscreen + orientation lock
@@ -53,8 +83,7 @@ async function tryLockLandscape() {
       await screen.orientation.lock('landscape');
     }
   } catch {
-    // Expected to fail outside fullscreen / installed PWA.
-    // The rotate overlay handles the fallback case gracefully.
+    /* expected to fail outside fullscreen / installed PWA */
   }
 }
 
@@ -80,7 +109,7 @@ document
   ?.addEventListener('click', toggleFullscreen);
 
 // ───────────────────────────────────────────────────────────
-// Optional FPS overlay — append ?debug=1 to the URL
+// Optional FPS overlay — append ?debug=1
 // ───────────────────────────────────────────────────────────
 if (new URLSearchParams(location.search).has('debug')) {
   const el = document.createElement('div');
