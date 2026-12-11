@@ -52,10 +52,10 @@ body {
   opacity: 0;
 }
 
-/* ───────── Virtual joystick (touch devices only) ───────── */
+/* ───────── Virtual joystick (landscape touch devices only) ───────── */
 #joystick-base {
   position: fixed;
-  left: max(24px, env(safe-area-inset-left));
+  left: max(24px, env(safe-area-inset-left, 0px));
   bottom: calc(env(safe-area-inset-bottom, 0px) + 32px);
   width: 128px;
   height: 128px;
@@ -69,7 +69,7 @@ body {
   z-index: 10;
 }
 
-@media (pointer: coarse) {
+@media (pointer: coarse) and (orientation: landscape) {
   #joystick-base {
     display: block;
   }
@@ -87,4 +87,99 @@ body {
   transform: translate(-50%, -50%);
   pointer-events: none;
   will-change: transform;
+}
+
+/* ───────── Fullscreen toggle (landscape only) ───────── */
+#fullscreen-btn {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  width: 40px;
+  height: 40px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 22, 40, 0.6);
+  border: 1px solid rgba(137, 164, 255, 0.25);
+  border-radius: 10px;
+  color: #b9c6e8;
+  cursor: pointer;
+  padding: 0;
+  z-index: 1001;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s ease;
+}
+
+@media (orientation: landscape) {
+  #fullscreen-btn {
+    display: flex;
+  }
+}
+
+#fullscreen-btn:active {
+  background: rgba(79, 140, 255, 0.25);
+}
+
+/* ───────── Rotate overlay (portrait only) ───────── */
+#rotate-overlay {
+  position: fixed;
+  inset: 0;
+  background: #05070d;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 32px;
+  text-align: center;
+  color: #b9c6e8;
+  z-index: 1000;
+}
+
+@media (orientation: portrait) {
+  #rotate-overlay {
+    display: flex;
+  }
+}
+
+.rotate-icon {
+  color: #4f8cff;
+  animation: rotate-hint 3s ease-in-out infinite;
+}
+
+@keyframes rotate-hint {
+  0%, 20%   { transform: rotate(0deg); }
+  40%, 60%  { transform: rotate(90deg); }
+  80%, 100% { transform: rotate(0deg); }
+}
+
+#rotate-overlay h1 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #e6ecff;
+}
+
+#rotate-overlay p {
+  font-size: 15px;
+  max-width: 320px;
+  line-height: 1.45;
+}
+
+#rotate-fullscreen-btn {
+  margin-top: 8px;
+  padding: 12px 28px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #05070d;
+  background: #4f8cff;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.1s ease;
+}
+
+#rotate-fullscreen-btn:active {
+  transform: scale(0.97);
 }
