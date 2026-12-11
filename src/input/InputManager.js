@@ -1,15 +1,23 @@
 /**
- * Unifies keyboard and joystick into a single move vector:
- *   x: -1 (left)  .. +1 (right)
- *   y: -1 (back)  .. +1 (forward)
+ * Unified input:
+ *   getMoveVector() → {x: -1..1 (right), y: -1..1 (forward)}
+ *   consumeJump()   → true once per jump press (touch, keyboard, gamepad)
+ *
+ * Jump is queued so a press between frames is never lost. Consuming
+ * returns true exactly once, then resets — matching how a "press"
+ * event should behave inside a fixed-timestep game loop.
  */
 export class InputManager {
   constructor(joystick = null) {
     this.joystick = joystick;
     this.keys = new Set();
     this._moveVec = { x: 0, y: 0 };
+    this._jumpQueued = false;
 
-    this._onKeyDown = (e) => this.keys.add(e.code);
+    this._onKeyDown = (e) => {
+      this.keys.add(e.code);
+      if (e.code === 'Space' && !e.repeat) this._jumpQueued = true;
+    };
     this._onKeyUp = (e) => this.keys.delete(e.code);
     this._onBlur = () => this.keys.clear();
 
@@ -43,6 +51,18 @@ export class InputManager {
     this._moveVec.x = x;
     this._moveVec.y = y;
     return this._moveVec;
+  }
+
+  /** Call when a jump-causing action fires (touch button, gamepad, etc). */
+  queueJump() {
+    this._jumpQueued = true;
+  }
+
+  /** Returns true exactly once per queued jump. */
+  consumeJump() {
+    const v = this._jumpQueued;
+    this._jumpQueued = false;
+    return v;
   }
 
   destroy() {
