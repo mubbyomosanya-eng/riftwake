@@ -9,7 +9,6 @@ export class Game {
     this.clock = new THREE.Clock();
     this._running = false;
 
-    // Renderer
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
@@ -21,12 +20,10 @@ export class Game {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-    // Scene
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x0a0f1c);
     this.scene.fog = new THREE.Fog(0x0a0f1c, 18, 55);
 
-    // Camera
     this.camera = new THREE.PerspectiveCamera(
       60,
       window.innerWidth / window.innerHeight,
@@ -34,19 +31,16 @@ export class Game {
       200
     );
 
-    // World
     this.environment = new Environment();
     this.environment.addTo(this.scene);
 
-    // Player
     this.player = new Player();
     this.scene.add(this.player.group);
 
-    // Camera rig
     this.followCamera = new FollowCamera(this.camera, this.player.group);
 
-    // Input (set later by main.js)
     this.input = null;
+    this.lookZone = null;
 
     this._onResize = this._onResize.bind(this);
     this._tick = this._tick.bind(this);
@@ -55,6 +49,10 @@ export class Game {
 
   setInput(inputManager) {
     this.input = inputManager;
+  }
+
+  setLookZone(lookZone) {
+    this.lookZone = lookZone;
   }
 
   start() {
@@ -68,7 +66,6 @@ export class Game {
   resume() {
     if (this._running) return;
     this._running = true;
-    // Reset clock so the first frame after resume has a sane delta
     this.clock.start();
     requestAnimationFrame(this._tick);
   }
@@ -76,15 +73,34 @@ export class Game {
   _tick() {
     if (!this._running) return;
 
-    // Clamp dt so a backgrounded tab doesn't teleport the player on return.
     const dt = Math.min(this.clock.getDelta(), 0.05);
 
-    if (this.input) {
-      this.player.update(dt, this.input.getMoveVector());
+    // 1. Camera look
+    if (this.lookZone) {
+      const d = this.lookZone.consumeDelta();
+      if (d.x !== 0 || d.y !== 0) {
+        this.followCamera.applyLook(d.x, d.y);
+      }
     }
-    this.followCamera.update(dt);
-    this.renderer.render(this.scene, this.camera);
 
+    // 2. Jump
+    if (this.input && this.input.consumeJump()) {
+      this.player.jump();
+    }
+
+    // 3. Movement (camera-relative)
+    if (this.input) {
+      this.player.update(
+        dt,
+        this.input.getMoveVector(),
+        this.followCamera.yaw
+      );
+    }
+
+    // 4. Camera follow
+    this.followCamera.update(dt);
+
+    this.renderer.render(this.scene, this.camera);
     requestAnimationFrame(this._tick);
   }
 
