@@ -1,0 +1,90 @@
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #05070d;
+  color: #e6ecff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+#game-canvas {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  outline: none;
+  touch-action: none;
+}
+
+/* ───────── Hint pill ───────── */
+#hint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  background: rgba(10, 15, 28, 0.7);
+  border: 1px solid rgba(137, 164, 255, 0.25);
+  border-radius: 999px;
+  color: #b9c6e8;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+  white-space: nowrap;
+  z-index: 20;
+}
+
+#hint.hidden {
+  opacity: 0;
+}
+
+/* ───────── Virtual joystick (touch devices only) ───────── */
+#joystick-base {
+  position: fixed;
+  left: max(24px, env(safe-area-inset-left));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 32px);
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: rgba(15, 22, 40, 0.35);
+  border: 2px solid rgba(137, 164, 255, 0.3);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  display: none;
+  z-index: 10;
+}
+
+@media (pointer: coarse) {
+  #joystick-base {
+    display: block;
+  }
+}
+
+#joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(79, 140, 255, 0.9);
+  border: 2px solid rgba(200, 220, 255, 0.75);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  will-change: transform;
+}
