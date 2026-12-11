@@ -8,9 +8,7 @@ if (!canvas) throw new Error('Canvas #game-canvas not found');
 
 const game = new Game(canvas);
 
-// Joystick is only meaningful on touch devices, but the class handles that
-// gracefully — it just listens for pointers on a `display:none` element on
-// desktop and never fires.
+// Joystick — only meaningful on landscape touch devices; harmless elsewhere.
 const joystickBase = document.getElementById('joystick-base');
 const joystickKnob = document.getElementById('joystick-knob');
 const joystick =
@@ -21,14 +19,69 @@ const joystick =
 const input = new InputManager(joystick);
 game.setInput(input);
 
-// Hint fades on first interaction or after 5s.
+// ───────────────────────────────────────────────────────────
+// Hint fade
+// ───────────────────────────────────────────────────────────
 const hint = document.getElementById('hint');
 const hideHint = () => hint?.classList.add('hidden');
 setTimeout(hideHint, 5000);
 window.addEventListener('keydown', hideHint, { once: true });
 window.addEventListener('pointerdown', hideHint, { once: true });
 
-// Optional FPS overlay — append ?debug=1 to the URL to enable.
+// ───────────────────────────────────────────────────────────
+// Orientation — pause when portrait, resume when landscape
+// ───────────────────────────────────────────────────────────
+const portraitQuery = window.matchMedia('(orientation: portrait)');
+
+function syncOrientation() {
+  if (portraitQuery.matches) {
+    game.pause();
+  } else {
+    game.resume();
+  }
+}
+
+portraitQuery.addEventListener('change', syncOrientation);
+syncOrientation(); // initial state
+
+// ───────────────────────────────────────────────────────────
+// Fullscreen + orientation lock
+// ───────────────────────────────────────────────────────────
+async function tryLockLandscape() {
+  try {
+    if (screen.orientation?.lock) {
+      await screen.orientation.lock('landscape');
+    }
+  } catch {
+    // Expected to fail outside fullscreen / installed PWA.
+    // The rotate overlay handles the fallback case gracefully.
+  }
+}
+
+async function toggleFullscreen() {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+      await tryLockLandscape();
+    } else {
+      await document.exitFullscreen();
+    }
+  } catch (err) {
+    console.warn('Fullscreen toggle failed:', err);
+  }
+}
+
+document
+  .getElementById('fullscreen-btn')
+  ?.addEventListener('click', toggleFullscreen);
+
+document
+  .getElementById('rotate-fullscreen-btn')
+  ?.addEventListener('click', toggleFullscreen);
+
+// ───────────────────────────────────────────────────────────
+// Optional FPS overlay — append ?debug=1 to the URL
+// ───────────────────────────────────────────────────────────
 if (new URLSearchParams(location.search).has('debug')) {
   const el = document.createElement('div');
   el.style.cssText =
