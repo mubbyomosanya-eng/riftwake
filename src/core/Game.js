@@ -58,8 +58,17 @@ export class Game {
   }
 
   start() {
+    this.resume();
+  }
+
+  pause() {
+    this._running = false;
+  }
+
+  resume() {
     if (this._running) return;
     this._running = true;
+    // Reset clock so the first frame after resume has a sane delta
     this.clock.start();
     requestAnimationFrame(this._tick);
   }
