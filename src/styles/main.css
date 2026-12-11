@@ -36,7 +36,7 @@ body {
   bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
   transform: translateX(-50%);
   padding: 8px 16px;
-  font-size: 14px;
+  font-size: 13px;
   letter-spacing: 0.02em;
   background: rgba(10, 15, 28, 0.7);
   border: 1px solid rgba(137, 164, 255, 0.25);
@@ -52,7 +52,26 @@ body {
   opacity: 0;
 }
 
-/* ───────── Virtual joystick (landscape touch devices only) ───────── */
+/* ───────── Look zone — invisible drag area on right 60% ───────── */
+#look-zone {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 40%;
+  z-index: 5;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (orientation: portrait) {
+  #look-zone {
+    display: none;
+  }
+}
+
+/* ───────── Virtual joystick (bottom-left) ───────── */
 #joystick-base {
   position: fixed;
   left: max(24px, env(safe-area-inset-left, 0px));
@@ -89,7 +108,88 @@ body {
   will-change: transform;
 }
 
-/* ───────── Fullscreen toggle (landscape only) ───────── */
+/* ───────── Action buttons (bottom-right) ───────── */
+.action-btn {
+  position: fixed;
+  border-radius: 50%;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  color: #e6ecff;
+  border: 2px solid rgba(200, 220, 255, 0.55);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  transition: transform 0.08s ease, background 0.08s ease, box-shadow 0.08s ease;
+  z-index: 20;
+  padding: 0;
+}
+
+.action-btn svg {
+  width: 50%;
+  height: 50%;
+  pointer-events: none;
+}
+
+@media (pointer: coarse) and (orientation: landscape) {
+  .action-btn {
+    display: flex;
+  }
+}
+
+.action-btn.pressed {
+  transform: scale(0.9);
+}
+
+/* Attack — bottom-right corner, big */
+.attack-btn {
+  right: max(24px, env(safe-area-inset-right, 0px));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+  width: 96px;
+  height: 96px;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 92, 92, 0.55),
+    rgba(140, 30, 30, 0.5)
+  );
+  border-color: rgba(255, 150, 150, 0.7);
+  box-shadow: 0 0 18px rgba(255, 80, 80, 0.25);
+}
+
+.attack-btn.pressed {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 140, 140, 0.9),
+    rgba(180, 40, 40, 0.85)
+  );
+  box-shadow: 0 0 30px rgba(255, 120, 120, 0.55);
+}
+
+/* Jump — left of attack */
+.jump-btn {
+  right: calc(max(24px, env(safe-area-inset-right, 0px)) + 96px + 16px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 36px);
+  width: 72px;
+  height: 72px;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(79, 200, 255, 0.5),
+    rgba(20, 90, 140, 0.5)
+  );
+  border-color: rgba(150, 220, 255, 0.7);
+  box-shadow: 0 0 14px rgba(80, 190, 255, 0.25);
+}
+
+.jump-btn.pressed {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(140, 220, 255, 0.9),
+    rgba(40, 120, 180, 0.85)
+  );
+  box-shadow: 0 0 24px rgba(120, 200, 255, 0.55);
+}
+
+/* ───────── Fullscreen toggle ───────── */
 #fullscreen-btn {
   position: fixed;
   top: max(12px, env(safe-area-inset-top, 0px));
@@ -107,7 +207,6 @@ body {
   padding: 0;
   z-index: 1001;
   -webkit-tap-highlight-color: transparent;
-  transition: background 0.15s ease;
 }
 
 @media (orientation: landscape) {
@@ -177,7 +276,6 @@ body {
   border-radius: 999px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.1s ease;
 }
 
 #rotate-fullscreen-btn:active {
