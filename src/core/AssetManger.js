@@ -3,14 +3,6 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const loader = new GLTFLoader();
 
-function loadGLTF(url) {
-  return new Promise((resolve, reject) => {
-    loader.load(url, resolve, undefined, (err) => {
-      reject(new Error(`Failed to load: ${url}`));
-    });
-  });
-}
-
 export class AssetManager {
   static async loadAll(onProgress) {
     const base = '/assets/models/';
@@ -25,33 +17,46 @@ export class AssetManager {
       { key: 'death', name: 'death.glb' },
     ];
 
-    if (onProgress) onProgress('Downloading 3D models (this may take a moment)...');
+    let totalBytes = 0;
+    let loadedBytes = 0;
+    const loadedData = {};
 
-    // Load them ALL at the same time (Parallel)
-    const promises = files.map(async (file) => {
-      try {
-        const data = await loadGLTF(`${base}${file.name}`);
-        return { key: file.key, data };
-      } catch (err) {
-        throw new Error(`Could not load ${file.name}. Check GitHub for exact spelling/capitalization.`);
-      }
-    });
-
-    // Wait for all downloads to finish
-    const results = await Promise.all(promises);
-
-    // Convert array back to an object
-    const loaded = {};
-    results.forEach(res => loaded[res.key] = res.data);
+    // Load all files and track total progress
+    await Promise.all(files.map(async (file) => {
+      return new Promise((resolve, reject) => {
+        loader.load(
+          `${base}${file.name}`,
+          (gltf) => {
+            loadedData[file.key] = gltf;
+            resolve();
+          },
+          (xhr) => {
+            // This updates the progress bar
+            if (xhr.lengthComputable) {
+              loadedBytes = xhr.loaded;
+              // Note: this logic gets a bit rough with parallel downloads, 
+              // but it gives a good visual estimate.
+              if (onProgress && xhr.total) {
+                const percent = Math.round((loadedBytes / xhr.total) * 100);
+                onProgress(percent);
+              }
+            }
+          },
+          (err) => {
+            reject(new Error(`Could not load ${file.name}. Check GitHub.`));
+          }
+        );
+      });
+    }));
 
     // Map animation names cleanly
     const clips = {
-      idle: loaded.idle.animations[0],
-      walk: loaded.walk.animations[0],
-      run: loaded.run.animations[0],
-      jump: loaded.jump.animations[0],
-      attack: loaded.attack.animations[0],
-      death: loaded.death.animations[0],
+      idle: loadedData.idle.animations[0],
+      walk: loadedData.walk.animations[0],
+      run: loadedData.run.animations[0],
+      jump: loadedData.jump.animations[0],
+      attack: loadedData.attack.animations[0],
+      death: loadedData.death.animations[0],
     };
 
     clips.idle.name = 'idle';
@@ -62,7 +67,7 @@ export class AssetManager {
     clips.death.name = 'death';
 
     return {
-      scene: loaded.paladin.scene,
+      scene: loadedData.paladin.scene,
       clips: Object.values(clips),
     };
   }
