@@ -15,7 +15,6 @@ export class AssetManager {
   static async loadAll(onProgress) {
     const base = '/assets/models/';
     
-    // We list them exactly as they are on GitHub
     const files = [
       { key: 'paladin', name: 'paladin.glb' },
       { key: 'idle', name: 'idle.glb' },
@@ -26,18 +25,24 @@ export class AssetManager {
       { key: 'death', name: 'death.glb' },
     ];
 
-    const loaded = {};
+    if (onProgress) onProgress('Downloading 3D models (this may take a moment)...');
 
-    // Load them one by one so we can report progress
-    for (const file of files) {
-      if (onProgress) onProgress(`Loading ${file.name}...`);
+    // Load them ALL at the same time (Parallel)
+    const promises = files.map(async (file) => {
       try {
-        loaded[file.key] = await loadGLTF(`${base}${file.name}`);
+        const data = await loadGLTF(`${base}${file.name}`);
+        return { key: file.key, data };
       } catch (err) {
-        // If one fails, throw an error that tells us exactly which file broke
-        throw new Error(`Could not load ${file.name}. Check if the file exists in GitHub and capitalization matches.`);
+        throw new Error(`Could not load ${file.name}. Check GitHub for exact spelling/capitalization.`);
       }
-    }
+    });
+
+    // Wait for all downloads to finish
+    const results = await Promise.all(promises);
+
+    // Convert array back to an object
+    const loaded = {};
+    results.forEach(res => loaded[res.key] = res.data);
 
     // Map animation names cleanly
     const clips = {
@@ -49,7 +54,6 @@ export class AssetManager {
       death: loaded.death.animations[0],
     };
 
-    // Rename clips so the AnimationController can find them
     clips.idle.name = 'idle';
     clips.walk.name = 'walk';
     clips.run.name = 'run';
