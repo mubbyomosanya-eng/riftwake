@@ -4,8 +4,9 @@ import { FollowCamera } from '../camera/FollowCamera.js';
 import { Environment } from './Environment.js';
 
 export class Game {
-  constructor(canvas) {
+  constructor(canvas, assets) {
     this.canvas = canvas;
+    this.assets = assets;
     this.clock = new THREE.Clock();
     this._running = false;
 
@@ -24,17 +25,12 @@ export class Game {
     this.scene.background = new THREE.Color(0x0a0f1c);
     this.scene.fog = new THREE.Fog(0x0a0f1c, 18, 55);
 
-    this.camera = new THREE.PerspectiveCamera(
-      60,
-      window.innerWidth / window.innerHeight,
-      0.1,
-      200
-    );
+    this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
 
     this.environment = new Environment();
     this.environment.addTo(this.scene);
 
-    this.player = new Player();
+    this.player = new Player(this.assets);
     this.scene.add(this.player.group);
 
     this.followCamera = new FollowCamera(this.camera, this.player.group);
@@ -47,22 +43,11 @@ export class Game {
     window.addEventListener('resize', this._onResize);
   }
 
-  setInput(inputManager) {
-    this.input = inputManager;
-  }
+  setInput(inputManager) { this.input = inputManager; }
+  setLookZone(lookZone) { this.lookZone = lookZone; }
 
-  setLookZone(lookZone) {
-    this.lookZone = lookZone;
-  }
-
-  start() {
-    this.resume();
-  }
-
-  pause() {
-    this._running = false;
-  }
-
+  start() { this.resume(); }
+  pause() { this._running = false; }
   resume() {
     if (this._running) return;
     this._running = true;
@@ -72,34 +57,19 @@ export class Game {
 
   _tick() {
     if (!this._running) return;
-
     const dt = Math.min(this.clock.getDelta(), 0.05);
 
-    // 1. Camera look
     if (this.lookZone) {
       const d = this.lookZone.consumeDelta();
-      if (d.x !== 0 || d.y !== 0) {
-        this.followCamera.applyLook(d.x, d.y);
-      }
+      if (d.x !== 0 || d.y !== 0) this.followCamera.applyLook(d.x, d.y);
     }
 
-    // 2. Jump
-    if (this.input && this.input.consumeJump()) {
-      this.player.jump();
-    }
-
-    // 3. Movement (camera-relative)
     if (this.input) {
-      this.player.update(
-        dt,
-        this.input.getMoveVector(),
-        this.followCamera.yaw
-      );
+      if (this.input.consumeJump()) this.player.jump();
+      this.player.update(dt, this.input.getMoveVector(), this.followCamera.yaw);
     }
 
-    // 4. Camera follow
     this.followCamera.update(dt);
-
     this.renderer.render(this.scene, this.camera);
     requestAnimationFrame(this._tick);
   }
@@ -111,11 +81,5 @@ export class Game {
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(w, h, false);
-  }
-
-  dispose() {
-    this._running = false;
-    window.removeEventListener('resize', this._onResize);
-    this.renderer.dispose();
   }
 }
