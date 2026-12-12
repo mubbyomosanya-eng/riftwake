@@ -14,19 +14,22 @@
     <div class="loading-content">
       <h1>RIFTWAKE</h1>
       <div class="spinner"></div>
+      
+      <!-- New Progress Bar -->
+      <div style="width: 200px; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; margin-top: 10px;">
+        <div id="loading-bar" style="width: 0%; height: 100%; background: #4f8cff; transition: width 0.1s ease;"></div>
+      </div>
+
       <p id="loading-text">Awakening the Paladin...</p>
     </div>
   </div>
 
-  <!-- Look zone: invisible drag area for camera rotation on the right side -->
   <div id="look-zone" aria-hidden="true"></div>
 
-  <!-- Movement joystick (bottom-left) -->
   <div id="joystick-base" aria-hidden="true">
     <div id="joystick-knob"></div>
   </div>
 
-  <!-- Action buttons (bottom-right) -->
   <button id="jump-btn" class="action-btn jump-btn" type="button" aria-label="Jump">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M12 19V5" />
@@ -41,7 +44,6 @@
     </svg>
   </button>
 
-  <!-- Fullscreen -->
   <button id="fullscreen-btn" aria-label="Toggle fullscreen" type="button">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M3 9V3h6" />
