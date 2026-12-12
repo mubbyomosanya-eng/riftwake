@@ -17,11 +17,9 @@ export class AssetManager {
       { key: 'death', name: 'death.glb' },
     ];
 
-    let totalBytes = 0;
-    let loadedBytes = 0;
     const loadedData = {};
 
-    // Load all files and track total progress
+    // Load all files in parallel
     await Promise.all(files.map(async (file) => {
       return new Promise((resolve, reject) => {
         loader.load(
@@ -31,15 +29,9 @@ export class AssetManager {
             resolve();
           },
           (xhr) => {
-            // This updates the progress bar
-            if (xhr.lengthComputable) {
-              loadedBytes = xhr.loaded;
-              // Note: this logic gets a bit rough with parallel downloads, 
-              // but it gives a good visual estimate.
-              if (onProgress && xhr.total) {
-                const percent = Math.round((loadedBytes / xhr.total) * 100);
-                onProgress(percent);
-              }
+            if (onProgress && xhr.total) {
+              const percent = Math.round((xhr.loaded / xhr.total) * 100);
+              onProgress(percent);
             }
           },
           (err) => {
@@ -49,7 +41,6 @@ export class AssetManager {
       });
     }));
 
-    // Map animation names cleanly
     const clips = {
       idle: loadedData.idle.animations[0],
       walk: loadedData.walk.animations[0],
