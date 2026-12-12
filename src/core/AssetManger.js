@@ -6,39 +6,50 @@ const loader = new GLTFLoader();
 function loadGLTF(url) {
   return new Promise((resolve, reject) => {
     loader.load(url, resolve, undefined, (err) => {
-      console.error(`Failed to load ${url}`, err);
-      reject(err);
+      reject(new Error(`Failed to load: ${url}`));
     });
   });
 }
 
 export class AssetManager {
-  static async loadAll() {
+  static async loadAll(onProgress) {
     const base = '/assets/models/';
     
-    // Load all files concurrently. 
-    // NOTE: Vercel/Linux is case-sensitive. 'Run.glb' has a capital R.
-    const [paladin, idle, walk, run, jump, attack, death] = await Promise.all([
-      loadGLTF(`${base}paladin.glb`),
-      loadGLTF(`${base}idle.glb`),
-      loadGLTF(`${base}walk.glb`),
-      loadGLTF(`${base}Run.glb`), // <--- Capital R here
-      loadGLTF(`${base}jump.glb`),
-      loadGLTF(`${base}attack.glb`),
-      loadGLTF(`${base}death.glb`),
-    ]);
+    // We list them exactly as they are on GitHub
+    const files = [
+      { key: 'paladin', name: 'paladin.glb' },
+      { key: 'idle', name: 'idle.glb' },
+      { key: 'walk', name: 'walk.glb' },
+      { key: 'run', name: 'Run.glb' },
+      { key: 'jump', name: 'jump.glb' },
+      { key: 'attack', name: 'attack.glb' },
+      { key: 'death', name: 'death.glb' },
+    ];
 
-    // Map animation names cleanly (Mixamo exports them with weird names)
+    const loaded = {};
+
+    // Load them one by one so we can report progress
+    for (const file of files) {
+      if (onProgress) onProgress(`Loading ${file.name}...`);
+      try {
+        loaded[file.key] = await loadGLTF(`${base}${file.name}`);
+      } catch (err) {
+        // If one fails, throw an error that tells us exactly which file broke
+        throw new Error(`Could not load ${file.name}. Check if the file exists in GitHub and capitalization matches.`);
+      }
+    }
+
+    // Map animation names cleanly
     const clips = {
-      idle: idle.animations[0],
-      walk: walk.animations[0],
-      run: run.animations[0],
-      jump: jump.animations[0],
-      attack: attack.animations[0],
-      death: death.animations[0],
+      idle: loaded.idle.animations[0],
+      walk: loaded.walk.animations[0],
+      run: loaded.run.animations[0],
+      jump: loaded.jump.animations[0],
+      attack: loaded.attack.animations[0],
+      death: loaded.death.animations[0],
     };
 
-    // Fix Mixamo weird naming by assigning specific names to clips so we can find them later
+    // Rename clips so the AnimationController can find them
     clips.idle.name = 'idle';
     clips.walk.name = 'walk';
     clips.run.name = 'run';
@@ -47,7 +58,7 @@ export class AssetManager {
     clips.death.name = 'death';
 
     return {
-      scene: paladin.scene,
+      scene: loaded.paladin.scene,
       clips: Object.values(clips),
     };
   }
