@@ -43,9 +43,11 @@ export class AnimationController {
   }
 
   triggerOneShot(name) {
-    if (this.isLocked) return;
-    this.isLocked = true;
-    this.play(name, 0.1);
+  if (this.isLocked || !this.actions[name]) return;
+
+  // Start the animation before locking the controller.
+  this.play(name, 0.1);
+  this.isLocked = true;
   }
 
   update(dt) {
