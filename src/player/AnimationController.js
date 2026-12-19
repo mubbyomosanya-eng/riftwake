@@ -1,3 +1,4 @@
+
 import * as THREE from 'three';
 
 export class AnimationController {
@@ -7,20 +8,22 @@ export class AnimationController {
     this.currentAction = null;
     this.isLocked = false;
 
+    this.oneShotAction = null;
+    this.oneShotRemaining = 0;
+
     for (const clip of clips) {
       const action = this.mixer.clipAction(clip);
       this.actions[clip.name] = action;
-      
+
       if (['jump', 'attack', 'death'].includes(clip.name)) {
-        action.loop = THREE.LoopOnce;
+        action.setLoop(THREE.LoopOnce, 1);
         action.clampWhenFinished = true;
       }
     }
 
-    this.mixer.addEventListener('finished', (e) => {
-      if (e.action === this.actions.attack || e.action === this.actions.jump) {
-        this.isLocked = false;
-        this.play('idle');
+    this.mixer.addEventListener('finished', (event) => {
+      if (event.action === this.oneShotAction) {
+        this.finishOneShot();
       }
     });
 
@@ -29,28 +32,54 @@ export class AnimationController {
 
   play(name, fadeTime = 0.2) {
     const nextAction = this.actions[name];
-    if (!nextAction || this.currentAction === nextAction) return;
+
+    if (!nextAction) return;
+    if (this.currentAction === nextAction) return;
     if (this.isLocked && name !== 'death') return;
 
+    nextAction.reset();
+    nextAction.enabled = true;
+    nextAction.paused = false;
+    nextAction.fadeIn(fadeTime).play();
+
     if (this.currentAction) {
-      nextAction.reset().fadeIn(fadeTime).play();
       this.currentAction.fadeOut(fadeTime);
-    } else {
-      nextAction.fadeIn(fadeTime).play();
     }
 
     this.currentAction = nextAction;
   }
 
   triggerOneShot(name) {
-  if (this.isLocked || !this.actions[name]) return;
+    if (this.isLocked || !this.actions[name]) return;
 
-  // Start the animation before locking the controller.
-  this.play(name, 0.1);
-  this.isLocked = true;
+    const action = this.actions[name];
+
+    this.play(name, 0.1);
+
+    this.isLocked = true;
+    this.oneShotAction = action;
+    this.oneShotRemaining = action.getClip().duration;
+  }
+
+  finishOneShot() {
+    if (!this.oneShotAction) return;
+
+    this.oneShotAction = null;
+    this.oneShotRemaining = 0;
+    this.isLocked = false;
+
+    this.play('idle', 0.12);
   }
 
   update(dt) {
     this.mixer.update(dt);
+
+    if (this.oneShotAction) {
+      this.oneShotRemaining -= dt;
+
+      if (this.oneShotRemaining <= 0) {
+        this.finishOneShot();
+      }
+    }
   }
 }
