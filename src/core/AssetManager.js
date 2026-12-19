@@ -7,15 +7,17 @@ export class AssetManager {
   static async loadAll(onProgress) {
     const base = '/assets/models/';
     
-    const files = [
+    
+const files = [
   { key: 'paladin', name: 'paladin.glb' },
-  { key: 'idle', name: 'idle.glb' },
-  { key: 'walk', name: 'walk.glb' },
+  { key: 'idle', name: 'Idle.glb' },
+  { key: 'walk', name: 'walking.glb' },
   { key: 'run', name: 'Run.glb' },
-  { key: 'jump', name: 'jump.glb' },
+  { key: 'jump', name: 'Jumping.glb' },
   { key: 'attack', name: 'attack.glb' },
   { key: 'death', name: 'death.glb' },
 ];
+
 
     const loadedData = {};
 
