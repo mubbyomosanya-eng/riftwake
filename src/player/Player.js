@@ -56,56 +56,62 @@ export class Player {
     this.animController.triggerOneShot('attack');
   }
 
-  update(dt, move, cameraYaw) {
-    const mag = Math.hypot(move.x, move.y);
+  
+update(dt, move, cameraYaw) {
+  const mag = Math.hypot(move.x, move.y);
 
-    // Handle Movement
-    if (mag >= 0.05) {
-      const wx = Math.cos(cameraYaw) * move.x - Math.sin(cameraYaw) * move.y;
-      const wz = -Math.sin(cameraYaw) * move.x - Math.cos(cameraYaw) * move.y;
-      const len = Math.hypot(wx, wz);
+  // Identify whether the current one-shot animation is an attack.
+  const isAttacking =
+    this.animController.oneShotAction ===
+    this.animController.actions.attack;
 
-      if (len > 1e-4) {
-        const nx = wx / len;
-        const nz = wz / len;
-        
-        // Choose speed based on joystick magnitude (walk vs run)
-        const isRunning = mag > 0.6;
-        const speed = isRunning ? MOVE_SPEED_RUN : MOVE_SPEED_WALK;
+  // Handle horizontal movement.
+  // Attacks stop movement, but jumps do not.
+  if (!isAttacking && mag >= 0.05) {
+    const wx = Math.cos(cameraYaw) * move.x - Math.sin(cameraYaw) * move.y;
+    const wz = -Math.sin(cameraYaw) * move.x - Math.cos(cameraYaw) * move.y;
+    const len = Math.hypot(wx, wz);
 
-        this.group.position.x += nx * speed * dt;
-        this.group.position.z += nz * speed * dt;
+    if (len > 1e-4) {
+      const nx = wx / len;
+      const nz = wz / len;
 
-        // Face direction of travel
-        const angle = Math.atan2(nx, nz);
-        this._targetQuat.setFromAxisAngle(UP, angle);
-        const t = 1 - Math.exp(-TURN_LERP * dt);
-        this.group.quaternion.slerp(this._targetQuat, t);
+      const isRunning = mag > 0.6;
+      const speed = isRunning ? MOVE_SPEED_RUN : MOVE_SPEED_WALK;
 
-        // Update Animation State
-        if (this.isGrounded && !this.animController.isLocked) {
-          this.animController.play(isRunning ? 'run' : 'walk');
-        }
-      }
-    } else {
-      // No input
+      this.group.position.x += nx * speed * dt;
+      this.group.position.z += nz * speed * dt;
+
+      const angle = Math.atan2(nx, nz);
+      this._targetQuat.setFromAxisAngle(UP, angle);
+
+      const t = 1 - Math.exp(-TURN_LERP * dt);
+      this.group.quaternion.slerp(this._targetQuat, t);
+
       if (this.isGrounded && !this.animController.isLocked) {
-        this.animController.play('idle');
+        this.animController.play(isRunning ? 'run' : 'walk');
       }
     }
-
-    // Handle Gravity
-    if (!this.isGrounded) {
-      this.velocityY += GRAVITY * dt;
-      this.group.position.y += this.velocityY * dt;
-      if (this.group.position.y <= 0) {
-        this.group.position.y = 0;
-        this.velocityY = 0;
-        this.isGrounded = true;
-      }
+  } else if (!isAttacking && mag < 0.05) {
+    if (this.isGrounded && !this.animController.isLocked) {
+      this.animController.play('idle');
     }
-
-    // Update Animations
-    this.animController.update(dt);
   }
+
+  // Handle gravity and landing.
+  if (!this.isGrounded) {
+    this.velocityY += GRAVITY * dt;
+    this.group.position.y += this.velocityY * dt;
+
+    if (this.group.position.y <= 0) {
+      this.group.position.y = 0;
+      this.velocityY = 0;
+      this.isGrounded = true;
+    }
+  }
+
+  // Update animations.
+  this.animController.update(dt);
+}
+
 }
